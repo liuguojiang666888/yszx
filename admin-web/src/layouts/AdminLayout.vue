@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import type { Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  ArrowDown,
   ChatLineSquare,
   Collection,
   Document,
@@ -29,6 +30,9 @@ const settingStore = useSettingStore()
 
 /** 当前管理员（A-A04 回填；未装载时显示「管理员」兜底） */
 const adminName = computed(() => userStore.adminInfo?.account || '管理员')
+
+/** 头像首字母（截图样式：圆形字母头像） */
+const userInitial = computed(() => adminName.value.trim().charAt(0).toUpperCase() || '管')
 
 /** 品牌区与顶栏标题读取系统设置（A-T01；未加载时回退默认名） */
 const siteName = computed(() => settingStore.siteName)
@@ -114,6 +118,11 @@ async function onLogout() {
   await userStore.logout()
   router.push('/login')
 }
+
+/** 用户下拉菜单命令分发 */
+function onUserCommand(command: string | number | object) {
+  if (command === 'logout') onLogout()
+}
 </script>
 
 <template>
@@ -156,8 +165,18 @@ async function onLogout() {
           <span>{{ siteName }}管理后台</span>
         </span>
         <div class="admin-user">
-          <span class="admin-user-name">{{ adminName }}</span>
-          <el-button link type="primary" @click="onLogout">退出登录</el-button>
+          <el-dropdown trigger="click" @command="onUserCommand">
+            <span class="admin-user-trigger">
+              <span class="admin-user-avatar">{{ userInitial }}</span>
+              <span class="admin-user-name">{{ adminName }}</span>
+              <el-icon class="admin-user-arrow"><ArrowDown /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </el-header>
 
@@ -214,11 +233,58 @@ async function onLogout() {
 .admin-user {
   display: flex;
   align-items: center;
-  gap: 12px;
+}
+
+.admin-user :deep(.el-dropdown),
+.admin-user :deep(.el-dropdown:focus),
+.admin-user :deep(.el-dropdown:focus-visible) {
+  outline: none;
+}
+
+/* 截图样式：胶囊容器包裹头像 + 用户名 + 箭头（无描边，悬停浅灰底） */
+.admin-user-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: none;
+  outline: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.admin-user-trigger:hover {
+  background: #f5f7fa;
+}
+
+.admin-user-trigger:focus,
+.admin-user-trigger:focus-visible {
+  outline: none;
+}
+
+.admin-user-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #7c6cf5;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .admin-user-name {
-  color: var(--text-secondary);
+  color: var(--text-primary, #303133);
+  font-size: 14px;
+}
+
+.admin-user-arrow {
+  color: #909399;
+  font-size: 12px;
 }
 
 .admin-main {
