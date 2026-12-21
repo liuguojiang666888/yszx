@@ -1,0 +1,62 @@
+# ============================================================================
+# 云枢智学 后端主配置（公共项）
+# 环境差异见 application-dev.yml / application-prod.yml；密钥一律走环境变量（02 §2.4，不落库）
+# ============================================================================
+spring:
+  application:
+    name: yunshu-zhixue
+  profiles:
+    active: dev
+  jackson:
+    # 04 §2.11：接口进出参数按 Asia/Shanghai 展示（存储统一 UTC，见 datasource serverTimezone）
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      # 04 §2.10：单文件 ≤ 5MB
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+server:
+  port: 8080
+  shutdown: graceful
+  # SSE（04 §2.9）：单问 5 分钟超时，读超时须大于该值
+  tomcat:
+    connection-timeout: 20s
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+    db-config:
+      # database-rules §4.1：自增主键；§4.4：逻辑删除统一 delete_flag
+      id-type: auto
+      logic-delete-field: deleteFlag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  # 复杂统计 XML 位置（02 §4.3）
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# 02 D7/D15：双端独立签名密钥 + AI 模型接入（密钥经环境变量注入，不落库）
+jwt:
+  portal-secret: ${JWT_PORTAL_SECRET:dev-portal-secret-change-me-in-prod-0123456789abcdef}
+  admin-secret: ${JWT_ADMIN_SECRET:dev-admin-secret-change-me-in-prod-0123456789abcdef}
+  access-ttl-minutes: 120        # 04 §2.2：accessToken TTL 2h
+  refresh-ttl-days: 14           # 04 §2.2：refreshToken TTL 14d（滚动续期）
+
+ai:
+  base-url: ${AI_BASE_URL:}
+  model: ${AI_MODEL:}
+  api-key: ${AI_API_KEY:}
+
+# 04 Q9：后台默认密码（内置管理员初始化 / A-M07 重置密码），明文不落库；未填则跳过初始化并告警
+app:
+  default-password: ${APP_DEFAULT_PASSWORD:}

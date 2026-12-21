@@ -1,0 +1,35 @@
+# ============================================================================
+# 生产环境：连接信息与密钥全部走环境变量（02 §2.4 / §4.7 密钥不落库）
+# ============================================================================
+spring:
+  datasource:
+    url: ${MYSQL_URL}
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 50
+      minimum-idle: 10
+      pool-name: yszx-hikari
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      database: 0
+      timeout: 5s
+
+minio:
+  endpoint: ${MINIO_ENDPOINT}
+  access-key: ${MINIO_ACCESS_KEY}
+  secret-key: ${MINIO_SECRET_KEY}
+  bucket: ${MINIO_BUCKET:yszx}
+
+springdoc:
+  api-docs:
+    enabled: false   # 生产默认关闭在线文档
+
+logging:
+  level:
+    root: INFO
+    com.yunshu.zhixue: INFO

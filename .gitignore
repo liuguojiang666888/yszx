@@ -1,0 +1,18 @@
+# —— 依赖与构建产物 ——
+node_modules/
+dist/
+target/
+*.tsbuildinfo
+
+# —— 环境与密钥（严禁提交：数据库/Redis/MinIO 密码）——
+deploy/env/.env
+
+# —— IDE 与编辑器 ——
+.vscode/
+.idea/
+*.iml
+
+# —— 日志与系统文件 ——
+*.log
+.DS_Store
+Thumbs.db

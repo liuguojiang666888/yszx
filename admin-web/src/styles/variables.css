@@ -1,0 +1,23 @@
+:root {
+  /* 布局 */
+  --admin-sidebar-width: 220px;
+  --admin-header-height: 56px;
+
+  /* 文字与背景 */
+  --text-primary: #303133;
+  --text-secondary: #909399;
+  --bg-page: #f5f7fa;
+
+  /* 侧边菜单（深色） */
+  --sidebar-bg: #1f2937;
+  --sidebar-text: #bfcbd9;
+  --sidebar-active: #409eff;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family:
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+}

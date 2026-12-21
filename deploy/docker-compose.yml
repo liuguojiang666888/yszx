@@ -1,0 +1,88 @@
+# ============================================================================
+# 云枢智学 基础设施编排（02 文档 §4.6：开发与生产同构）
+# 服务：MySQL 8.0（业务主库 yszx）+ Redis 7（缓存/验证码/配额/限流）+ MinIO（对象存储）
+# 用法：在本目录执行  docker compose up -d   （凭据见 env/.env，首次部署前先读 env/README.md）
+# ============================================================================
+
+name: yszx
+
+services:
+  # ---------------------------------------------------------------- MySQL
+  mysql:
+    image: mysql:8.0
+    container_name: yszx-mysql
+    restart: unless-stopped
+    ports:
+      # 与服务器上已有的 MySQL 容器冲突时，改这里（如 3307），详见 env/README.md
+      - "3306:3306"
+    env_file:
+      - ./env/.env          # 提供 MYSQL_ROOT_PASSWORD / MYSQL_DATABASE / MYSQL_USER / MYSQL_PASSWORD
+    command:
+      - --default-time-zone=+00:00          # 03 §2：DATETIME 统一 UTC 存储
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --max-connections=300
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - yszx-net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ---------------------------------------------------------------- Redis
+  redis:
+    image: redis:7-alpine
+    container_name: yszx-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    env_file:
+      - ./env/.env          # 提供 REDIS_PASSWORD
+    # 密码经容器环境变量注入（$$ 为 compose 转义，运行时由容器 shell 展开）
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --dir /data"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - yszx-net
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ---------------------------------------------------------------- MinIO
+  minio:
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z   # 02 §1.2：RELEASE.2024+（镜像源限流后经 1panel 源获取，按实际版本钉住）
+    container_name: yszx-minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"     # S3 API（后端 StorageService 连接地址 http://<服务器IP>:9000）
+      - "9001:9001"     # 管理控制台
+    env_file:
+      - ./env/.env      # 提供 MINIO_ROOT_USER / MINIO_ROOT_PASSWORD
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - yszx-net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+# ----------------------------------------------------------------------------
+volumes:
+  mysql-data:
+  redis-data:
+  minio-data:
+
+networks:
+  yszx-net:
+    driver: bridge

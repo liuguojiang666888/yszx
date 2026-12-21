@@ -1,0 +1,28 @@
+/* 主题变量（对齐原型视觉，后续可按设计稿扩充） */
+:root {
+  /* 主色 */
+  --primary-color: #2f54eb;
+  --primary-light: #e6f0ff;
+
+  /* 圆角 */
+  --border-radius: 8px;
+
+  /* 文字色 */
+  --text-color: #303133;
+  --text-color-secondary: #909399;
+
+  /* 背景 */
+  --bg-color: #f5f7fa;
+
+  /* 同步 Element Plus 主色 */
+  --el-color-primary: var(--primary-color);
+}
+
+body {
+  margin: 0;
+  color: var(--text-color);
+  background-color: var(--bg-color);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+}
