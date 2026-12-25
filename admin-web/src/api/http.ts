@@ -5,13 +5,15 @@ import router from '@/router'
 import { REQUIRE_LOGIN } from '@/constants/app'
 import { refresh as refreshAccessToken } from '@/api/auth'
 import { useUserStore } from '@/store/user'
-import type { ApiResponse, FieldError } from '@/types/api'
+import type { ApiResponse, FieldError, FileError } from '@/types/api'
 
 /** 业务失败时 reject 的错误结构 */
 export interface BusinessError {
   code: number
   message: string
   fieldErrors?: FieldError[] | null
+  /** 批量导入行级错误（30005 时返回） */
+  fileErrors?: FileError[] | null
 }
 
 /** 管理端 token 存储键（与学员端隔离） */
@@ -82,6 +84,7 @@ http.interceptors.response.use(
       code: payload?.code ?? -1,
       message,
       fieldErrors: payload?.fieldErrors ?? null,
+      fileErrors: payload?.fileErrors ?? null,
     }
     return Promise.reject(error)
   },
@@ -138,6 +141,7 @@ http.interceptors.response.use(
       code: payload?.code ?? -1,
       message,
       fieldErrors: payload?.fieldErrors ?? null,
+      fileErrors: payload?.fileErrors ?? null,
     }
     return Promise.reject(error)
   },

@@ -8,7 +8,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 /** 操作日志与系统设置入参与出参（A-G01~G04、A-T01~T03，04 §5.11/§5.12） */
 public final class SystemDtos {

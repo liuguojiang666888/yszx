@@ -93,6 +93,13 @@
       <artifactId>easyexcel</artifactId>
       <version>${easyexcel.version}</version>
     </dependency>
+    <!-- EasyExcel 3.3.4 需要 commons-io ≥2.12（AbstractStreamBuilder）；
+         POI 传递的 2.11 会缺类导致写模板 NoClassDefFoundError，显式升版 -->
+    <dependency>
+      <groupId>commons-io</groupId>
+      <artifactId>commons-io</artifactId>
+      <version>2.15.1</version>
+    </dependency>
 
     <!-- 对象存储（02 D8：S3 兼容，本期 MinIO） -->
     <dependency>

@@ -33,6 +33,13 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.fail(e.getCode(), e.getMessage()));
     }
 
+    /** 批量导入行级错误（30005）→ 400 + fileErrors（04 §2.3，须先于 BizException 泛化匹配） */
+    @ExceptionHandler(FileErrorException.class)
+    public ResponseEntity<ApiResponse<Void>> handleFileError(FileErrorException e) {
+        return ResponseEntity.status(e.getStatus())
+                .body(ApiResponse.failWithFileErrors(e.getCode(), e.getMessage(), e.getFileErrors()));
+    }
+
     /** 参数校验失败 → 400 + 10000 + fieldErrors（一次返回全部错误，04 §2.6） */
     @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
     public ResponseEntity<ApiResponse<Void>> handleValidation(BindException e) {
