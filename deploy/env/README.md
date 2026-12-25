@@ -82,3 +82,33 @@ docker exec yszx-mysql mysqldump -uroot -p"<root密码>" yszx | gzip > yszx_$(da
 2. 若在共享渠道出现过服务器登录密码，建议尽快轮换服务器账号密码；
 3. 服务器防火墙/安全组建议仅对内网（192.168.126.0/24）开放 3306/6379/9000/9001，公网访问需走 VPN 或改绑 127.0.0.1 后由后端同机访问；
 4. 生产环境务必修改 `.env` 中四个默认密码后再初始化（已初始化的 MySQL 改 root 密码需 `ALTER USER`，Redis 需同步改 compose 命令中的引用——两者都改后 `docker compose up -d --force-recreate`）。
+
+---
+
+## 后端变量（06.部署方案 §6，2026-12-25 新增）
+
+`.env` 在三件套变量之外还需后端生产变量（模板见 `.env.example` 下半段）：
+
+| 变量 | 说明 |
+|---|---|
+| `MYSQL_URL` | 容器网络地址 `mysql:3306`，**必须保留 `serverTimezone=UTC`**（时间口径依赖） |
+| `REDIS_HOST` / `REDIS_PORT` | `redis` / `6379`（容器服务名） |
+| `MINIO_ENDPOINT` | `http://minio:9000`（容器网络内互访；图片对外走 `/files` 相对路径） |
+| `JWT_PORTAL_SECRET` / `JWT_ADMIN_SECRET` | 双端独立密钥（D7），各随机 64+ 位，**绝不可用 dev 默认值** |
+| `AI_BASE_URL` / `AI_MODEL` / `AI_API_KEY` | AI 面试接入（D15），面试模块上线时填写，可留空 |
+| `APP_DEFAULT_PASSWORD` | 内置 admin 初始/重置密码（04 Q9），必须强密码 |
+
+> 密钥不落库（02 §2.4）：本文件权限建议 `chmod 600 .env`，且永不提交版本库。
+
+## 应用部署（backend + nginx）
+
+见 `docs/design/06.部署方案.md`。快速入口：
+
+```bash
+# 本机构建打包
+bash deploy/scripts/package.sh
+scp deploy/build/yszx-app-*.tar.gz rocky@192.168.126.130:~/yszx/deploy/
+
+# 服务器端（首次前先补齐 .env 后端变量）
+cd ~/yszx/deploy && bash server-setup.sh
+```

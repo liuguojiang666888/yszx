@@ -1,0 +1,37 @@
+# ============================================================================
+# Filebeat 采集配置（方案 D 试用：ES + Kibana + Filebeat）
+# 采集 Docker 容器 json-file 日志（含容器元数据），仅保留 yszx- 项目容器，
+# 输出到 ES 按天索引 yszx-logs-YYYY.MM.DD（试用期简化，无 ILM 滚动）
+# ============================================================================
+filebeat.inputs:
+  - type: container
+    paths:
+      - /var/lib/docker/containers/*/*-json.log
+
+processors:
+  # 8.x 输出 ECS 字段 container.*（name/image/labels），供下方过滤与 Kibana 展示
+  - add_docker_metadata:
+      host: "unix:///var/run/docker.sock"
+  # 只保留本项目容器（容器名 yszx- 前缀）
+  - drop_event.when.not:
+      regexp:
+        container.name: "^yszx-"
+  # 镜像 OCI 自描述标签（ubuntu 长段介绍等）由 ES ingest pipeline yszx-strip-labels 删除
+  # （beats drop_fields 对含点/下划线的 label key 路径解析不可靠，改在 ES 侧 remove）
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  pipeline: "yszx-strip-labels" # 索引前经 pipeline 去掉镜像自描述标签
+  indices:
+    - index: "yszx-logs-%{+yyyy.MM.dd}"
+
+# 按天索引模板（Kibana 建 index pattern: yszx-logs-*）
+setup.template.enabled: true
+setup.template.name: "yszx-logs"
+setup.template.pattern: "yszx-logs-*"
+setup.kibana:
+  host: "kibana:5601"
+setup.ilm.enabled: false
+
+logging.level: info
+logging.to_files: false

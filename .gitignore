@@ -7,6 +7,9 @@ target/
 # —— 环境与密钥（严禁提交：数据库/Redis/MinIO 密码）——
 deploy/env/.env
 
+# —— 部署打包产物（06.部署方案，tar 与解出的 jar/dist）——
+deploy/build/
+
 # —— IDE 与编辑器 ——
 .vscode/
 .idea/

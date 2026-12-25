@@ -1,10 +1,21 @@
 # ============================================================================
-# 云枢智学 基础设施编排（02 文档 §4.6：开发与生产同构）
-# 服务：MySQL 8.0（业务主库 yszx）+ Redis 7（缓存/验证码/配额/限流）+ MinIO（对象存储）
+# 云枢智学 全量编排（02 §4.6 开发与生产同构；06.部署方案）
+# 服务：MySQL 8.0（业务主库 yszx）+ Redis 7 + MinIO（对象存储）
+#       + backend（Spring Boot 运行镜像）+ nginx（同域分区统一入口，对外 :80）
+#       + 日志栈（方案 D 试用）：elasticsearch + kibana(:5601) + filebeat
 # 用法：在本目录执行  docker compose up -d   （凭据见 env/.env，首次部署前先读 env/README.md）
+# 应用镜像构建前置：build/ 下已由 scripts/package.sh 产出 jar 与两端 dist
+# 下线日志栈：docker compose down elasticsearch kibana filebeat
 # ============================================================================
 
 name: yszx
+
+# 全容器统一日志轮转（50m×3，防 stdout 无限增长；Filebeat 采集这些文件）
+x-log-rotate: &log-rotate
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "3"
 
 services:
   # ---------------------------------------------------------------- MySQL
@@ -16,9 +27,9 @@ services:
       # 与服务器上已有的 MySQL 容器冲突时，改这里（如 3307），详见 env/README.md
       - "3306:3306"
     env_file:
-      - ./env/.env          # 提供 MYSQL_ROOT_PASSWORD / MYSQL_DATABASE / MYSQL_USER / MYSQL_PASSWORD
+      - ./env/.env # 提供 MYSQL_ROOT_PASSWORD / MYSQL_DATABASE / MYSQL_USER / MYSQL_PASSWORD
     command:
-      - --default-time-zone=+00:00          # 03 §2：DATETIME 统一 UTC 存储
+      - --default-time-zone=+00:00 # 03 §2：DATETIME 统一 UTC 存储
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_0900_ai_ci
       - --max-connections=300
@@ -27,11 +38,16 @@ services:
     networks:
       - yszx-net
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      test:
+        [
+          "CMD-SHELL",
+          'mysqladmin ping -h127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent',
+        ]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
+    logging: *log-rotate
 
   # ---------------------------------------------------------------- Redis
   redis:
@@ -41,30 +57,40 @@ services:
     ports:
       - "6379:6379"
     env_file:
-      - ./env/.env          # 提供 REDIS_PASSWORD
+      - ./env/.env # 提供 REDIS_PASSWORD
     # 密码经容器环境变量注入（$$ 为 compose 转义，运行时由容器 shell 展开）
-    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --dir /data"]
+    command:
+      [
+        "sh",
+        "-c",
+        'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --dir /data',
+      ]
     volumes:
       - redis-data:/data
     networks:
       - yszx-net
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      test:
+        [
+          "CMD-SHELL",
+          'redis-cli --no-auth-warning -a "$$REDIS_PASSWORD" ping | grep -q PONG',
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
+    logging: *log-rotate
 
   # ---------------------------------------------------------------- MinIO
   minio:
-    image: minio/minio:RELEASE.2025-09-07T16-13-09Z   # 02 §1.2：RELEASE.2024+（镜像源限流后经 1panel 源获取，按实际版本钉住）
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z # 02 §1.2：RELEASE.2024+（镜像源限流后经 1panel 源获取，按实际版本钉住）
     container_name: yszx-minio
     restart: unless-stopped
     ports:
-      - "9000:9000"     # S3 API（后端 StorageService 连接地址 http://<服务器IP>:9000）
-      - "9001:9001"     # 管理控制台
+      - "9000:9000" # S3 API（后端 StorageService 连接地址 http://<服务器IP>:9000）
+      - "9001:9001" # 管理控制台
     env_file:
-      - ./env/.env      # 提供 MINIO_ROOT_USER / MINIO_ROOT_PASSWORD
+      - ./env/.env # 提供 MINIO_ROOT_USER / MINIO_ROOT_PASSWORD
     command: server /data --console-address ":9001"
     volumes:
       - minio-data:/data
@@ -76,12 +102,137 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+    logging: *log-rotate
+
+  # ---------------------------------------------------------------- 后端（06.部署方案 §5）
+  backend:
+    image: yszx/backend:latest
+    container_name: yszx-backend
+    build:
+      context: . # 上下文 = deploy/（COPY build/yunshu-zhixue.jar）
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./env/.env # MYSQL_*/REDIS_*/MINIO_*/JWT_*/AI_*/APP_DEFAULT_PASSWORD
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    # 不映射宿主机端口（评审确认）：仅经 nginx 容器网络访问，排障用 docker exec
+    # ports:
+    #   - "8080:8080"    # 便于直连排障；可只走 nginx 后注释掉
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - yszx-net
+    healthcheck:
+      # 容器内 curl 探活（404 也视为端口可达；/dev/tcp 是 bash 特性，sh/dash 不支持）
+      test: ["CMD-SHELL", "curl -s -o /dev/null --max-time 3 http://127.0.0.1:8080/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    stop_grace_period: 30s # server.shutdown=graceful 优雅停机窗口
+    logging: *log-rotate
+
+  # ---------------------------------------------------------------- Nginx 统一入口（D20）
+  nginx:
+    image: yszx/nginx:latest
+    container_name: yszx-nginx
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80" # 同域分区唯一对外入口：/ 学员端、/admin、/api、/files
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - yszx-net
+    logging: *log-rotate
+
+  # ================================================================ 日志栈（方案 D 试用）
+  # ES + Kibana + Filebeat；内存受限环境按试用级配置（堆 512m、限容器内存）
+  # 下线：docker compose down elasticsearch kibana filebeat
+  # ---------------------------------------------------------------- Elasticsearch
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: yszx-es
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false # 内网试用简化（06.部署方案 · 方案 D）；对外仅 Kibana:5601
+      - xpack.security.http.ssl.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - cluster.routing.allocation.disk.watermark.low=95%
+      - cluster.routing.allocation.disk.watermark.high=98%
+      - cluster.routing.allocation.disk.watermark.flood_stage=99%
+    mem_limit: 1g
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    networks:
+      - yszx-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    logging: *log-rotate
+
+  # ---------------------------------------------------------------- Kibana（对外 :5601）
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    container_name: yszx-kibana
+    restart: unless-stopped
+    ports:
+      - "5601:5601" # http://192.168.126.130:5601 查看日志
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - NODE_OPTIONS=--max-old-space-size=512 # 限制 V8 堆，防无界增长（600m 下曾 OOM 重启循环）
+    mem_limit: 1g
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - yszx-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    logging: *log-rotate
+
+  # ---------------------------------------------------------------- Filebeat 采集器
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.17.0
+    container_name: yszx-filebeat
+    restart: unless-stopped
+    user: root # 需读取 docker 容器日志目录与 docker.sock
+    command: ["filebeat", "-e", "--strict.perms=false"] # 挂载的配置文件权限放宽（长 flag 须双横线）
+    volumes:
+      - ./logging/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - filebeat-data:/usr/share/filebeat/data # 采集位点（registry），容器重建不重复采
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - yszx-net
+    logging: *log-rotate
 
 # ----------------------------------------------------------------------------
 volumes:
   mysql-data:
   redis-data:
   minio-data:
+  es-data:
+  filebeat-data:
 
 networks:
   yszx-net:
