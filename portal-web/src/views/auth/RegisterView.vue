@@ -1,10 +1,12 @@
 <template>
-  <div class="page-placeholder">
-    <el-card>
-      <h2>注册</h2>
-      <p>页面骨架，待接入接口</p>
-      <router-link to="/login">返回登录</router-link>
-    </el-card>
+  <div class="auth-brief-page">
+    <div class="auth-brief-card">
+      <span class="kicker">Register · 注册</span>
+      <h1 class="editorial-title">注册账号</h1>
+      <hr class="editorial-rule" />
+      <p class="placeholder-note">页面骨架，待接入接口</p>
+      <p class="auth-brief-back"><router-link to="/login">返回登录</router-link></p>
+    </div>
   </div>
 </template>
 

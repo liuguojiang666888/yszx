@@ -16,4 +16,10 @@ withDefaults(defineProps<{ description?: string }>(), {
 .empty-state {
   padding: 32px 0;
 }
+
+.empty-state :deep(.el-empty__description p) {
+  font-family: var(--font-display);
+  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+}
 </style>

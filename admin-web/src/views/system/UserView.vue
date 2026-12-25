@@ -7,7 +7,17 @@ import {
   type FormRules,
   type TableInstance,
 } from 'element-plus'
-import { Delete, EditPen, Key, Plus, Refresh, Search, View } from '@element-plus/icons-vue'
+import {
+  CircleCheck,
+  CircleClose,
+  Delete,
+  EditPen,
+  Key,
+  Plus,
+  Refresh,
+  Search,
+  View,
+} from '@element-plus/icons-vue'
 import {
   batchDeleteUsers,
   batchUpdateUserStatus,
@@ -460,6 +470,7 @@ onMounted(() => {
         <div class="filter-actions">
           <el-button
             v-permission="'user:edit'"
+            :icon="CircleCheck"
             :disabled="selectedRows.length === 0"
             @click="handleBatchStatus(1)"
           >
@@ -467,6 +478,7 @@ onMounted(() => {
           </el-button>
           <el-button
             v-permission="'user:edit'"
+            :icon="CircleClose"
             :disabled="selectedRows.length === 0"
             @click="handleBatchStatus(0)"
           >
@@ -476,6 +488,7 @@ onMounted(() => {
             v-permission="'user:disable'"
             type="danger"
             plain
+            :icon="Delete"
             :disabled="selectedRows.length === 0"
             @click="handleBatchDelete"
           >
@@ -516,7 +529,7 @@ onMounted(() => {
           </template>
         </el-table-column>
         <el-table-column label="手机号" prop="mobile" width="130" />
-        <el-table-column label="邮箱" min-width="170">
+        <el-table-column label="邮箱" min-width="200">
           <template #default="{ row }">{{ row.email || '-' }}</template>
         </el-table-column>
         <el-table-column label="角色" prop="roleName" width="120" />
@@ -527,11 +540,11 @@ onMounted(() => {
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="最后登录" width="170">
+        <el-table-column label="最后登录" width="160">
           <template #default="{ row }">{{ row.lastLoginAt || '未登录' }}</template>
         </el-table-column>
-        <el-table-column label="创建时间" prop="createdAt" width="170" />
-        <el-table-column label="操作" fixed="right" width="300">
+        <el-table-column label="创建时间" prop="createdAt" width="160" />
+        <el-table-column label="操作" fixed="right" width="350">
           <template #default="{ row }">
             <div class="action-btns">
               <el-button
@@ -559,6 +572,7 @@ onMounted(() => {
                 link
                 size="small"
                 :type="row.status === 1 ? 'danger' : 'success'"
+                :icon="row.status === 1 ? CircleClose : CircleCheck"
                 :disabled="isCurrentAccount(row)"
                 @click="handleToggleStatus(row)"
               >

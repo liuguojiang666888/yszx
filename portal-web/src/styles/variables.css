@@ -1,28 +1,109 @@
-/* 主题变量（对齐原型视觉，后续可按设计稿扩充） */
+/* ============================================================
+   杂志编辑风设计令牌（Editorial Magazine）
+   纸白 + 墨黑 + 朱红三色体系；标题衬线、正文黑体
+   ============================================================ */
 :root {
-  /* 主色 */
-  --primary-color: #2f54eb;
-  --primary-light: #e6f0ff;
+  /* —— 纸张与墨色 —— */
+  --paper: #f7f3ec; /* 暖纸白（页面底） */
+  --paper-deep: #ece5d8; /* 深纸（区块压底） */
+  --paper-card: #fffdf9; /* 卡片纸面 */
+  --ink: #1c1a16; /* 墨黑（主文字） */
+  --ink-soft: #6b6459; /* 次级墨（辅助文字） */
+  --ink-faint: #9a9184; /* 弱化墨（占位/注释） */
+  --hairline: rgba(28, 26, 22, 0.16); /* 细线（印刷分隔） */
+  --hairline-strong: rgba(28, 26, 22, 0.4);
 
-  /* 圆角 */
-  --border-radius: 8px;
+  /* —— 朱红强调（链接/按钮/hover/栏目标） —— */
+  --vermilion: #c2402a;
+  --vermilion-deep: #9c3322;
 
-  /* 文字色 */
-  --text-color: #303133;
-  --text-color-secondary: #909399;
+  /* —— 字体 —— */
+  --font-display: 'Noto Serif SC', 'Songti SC', 'SimSun', serif; /* 标题衬线 */
+  --font-body: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; /* 正文 */
+  --font-accent: 'Playfair Display', 'Noto Serif SC', serif; /* 英文点缀 */
 
-  /* 背景 */
-  --bg-color: #f5f7fa;
+  /* —— 圆角（印刷近直角） —— */
+  --border-radius: 2px;
+  --border-radius-lg: 3px;
 
-  /* 同步 Element Plus 主色 */
-  --el-color-primary: var(--primary-color);
+  /* —— 兼容旧变量名（部分组件引用） —— */
+  --primary-color: var(--vermilion);
+  --primary-light: #f9e4e0;
+  --text-color: var(--ink);
+  --text-color-secondary: var(--ink-soft);
+  --bg-color: var(--paper);
+
+  /* —— Element Plus 融入（朱红主色 + 直角 + 衬线展示） —— */
+  --el-color-primary: var(--vermilion);
+  --el-color-primary-light-3: #d46a58;
+  --el-color-primary-light-5: #e29486;
+  --el-color-primary-light-7: #edb5ab;
+  --el-color-primary-light-8: #f2c9c2;
+  --el-color-primary-light-9: #f9e4e0;
+  --el-color-primary-dark-2: var(--vermilion-deep);
+  --el-border-radius-base: 2px;
+  --el-border-radius-small: 2px;
+  --el-font-family: var(--font-body);
+  --el-bg-color-page: var(--paper);
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink);
+  --el-text-color-secondary: var(--ink-soft);
+  --el-border-color: var(--hairline);
+  --el-border-color-light: var(--hairline);
+  --el-border-color-lighter: rgba(28, 26, 22, 0.08);
+  --el-fill-color-light: rgba(28, 26, 22, 0.04);
 }
 
 body {
   margin: 0;
-  color: var(--text-color);
-  background-color: var(--bg-color);
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+  background-color: var(--paper);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 纸面噪点（印刷颗粒感，覆盖全站且不拦截交互） */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* 标题统一衬线（杂志感核心） */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  color: var(--ink);
+}
+
+a {
+  color: var(--vermilion);
+}
+
+/* 文本选中色 */
+::selection {
+  background: var(--vermilion);
+  color: #fffdf9;
+}
+
+/* 滚动条（细墨条） */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(28, 26, 22, 0.28);
+  border: 3px solid var(--paper);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
