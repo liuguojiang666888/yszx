@@ -34,7 +34,11 @@ public class OperationLogRecorder {
     }
 
     private void publish(Long userId, String username, String action, String targetType, String targetName) {
+        String ip = IpHolder.get();
+        // 同步打一行到 stdout（方案 C）：经 Docker 日志进 ES，Kibana 以 "OP" 前缀检索业务操作流水；
+        // 数据库落库仍由事件监听器异步完成，两者互不影响
+        log.info("OP {} {} {} user={} ip={}", action, targetType, targetName, username, ip);
         eventPublisher.publishEvent(new OperationLogEvent(
-                userId, username, action, targetType, targetName, IpHolder.get()));
+                userId, username, action, targetType, targetName, ip));
     }
 }
